@@ -1,13 +1,18 @@
-# shushi land
+# SHUSHI LAND
 
-Перший playable prototype гри shushi land.
+A browser-based pixel platformer. The project is designed to work on desktop and iPad browsers.
 
-## Як запустити
-- Відкрий `index.html` у браузері, або
-- Завантаж `index.html` у корінь GitHub-репозиторію та ввімкни GitHub Pages (Settings → Pages → Deploy from a branch → main → /(root)).
+## Run locally
 
-Керування:
-- Комп'ютер: ← → або A/D, Space — стрибок.
-- iPad/iPhone: кнопки ◀ ▶ JUMP під ігровим полем.
+Open `index.html` in a modern browser.
 
-Прогрес зберігається локально в браузері цього пристрою. Онлайн-акаунти та спільний для всіх гравців лідерборд потребують окремого backend-сервісу; цей прототип показує локальний профіль і локальний рейтинг.
+## Publish with GitHub Pages
+
+1. Create a GitHub repository (for example, `shushi-land`).
+2. Upload `index.html` and this `README.md` to the repository root.
+3. Open **Settings → Pages**.
+4. Under **Build and deployment**, choose **Deploy from a branch**.
+5. Select branch `main` and folder `/ (root)`, then save.
+6. Wait for GitHub Pages to publish the site; the URL will appear in the Pages section.
+
+Progress is currently saved in the browser's `localStorage` on the device being used. The leaderboard is local to that browser; online shared accounts/leaderboards would need a backend.
