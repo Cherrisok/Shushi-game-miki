@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>shushi land</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+:root{--orange:#ff8b24;--gold:#ffd34e;--dark:#100d18;--panel:#21172a;--pink:#ff5d79}
+*{box-sizing:border-box}body{margin:0;background:#090811;color:#fff;font-family:'Press Start 2P',monospace;text-align:center;image-rendering:pixelated}
+button{font:inherit;color:#fff;background:#b94320;border:4px solid #ffb044;padding:13px 16px;margin:6px;box-shadow:4px 4px 0 #541c20;cursor:pointer;font-size:10px}
+button:hover{filter:brightness(1.2)}button:disabled{opacity:.4}
+h1{color:var(--gold);font-size:clamp(22px,5vw,42px);text-shadow:4px 4px #a33319,7px 7px #4b1b28;margin:18px 0}
+h2{font-size:15px;color:var(--gold);line-height:1.8}
+p,.small{font-size:9px;line-height:1.9;color:#f8d9b0}
+#app{max-width:980px;margin:auto;padding:14px;min-height:100vh;background:radial-gradient(ellipse at 50% 5%,#482139 0,#17101f 45%,#090811 100%)}
+.panel{background:#21172aee;border:4px solid #ff9c37;box-shadow:7px 7px 0 #090811;padding:18px;margin:14px auto;max-width:760px}
+.menu-deco{font-size:27px;letter-spacing:8px;line-height:2.1;color:#ffb44c}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+#gameWrap{display:none;max-width:900px;margin:auto}
+canvas{display:block;width:100%;height:auto;border:5px solid #ff9c37;background:#15152d;image-rendering:pixelated;touch-action:none}
+.hud{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:9px;color:#ffe08b;margin:10px 0}
+#touch{display:flex;justify-content:space-between;max-width:900px;margin:8px auto}
+#touch button{min-width:74px;min-height:55px;font-size:14px;background:#633044}
+.hidden{display:none!important}
+input{font:inherit;font-size:11px;padding:12px;width:min(90%,300px);background:#120e1a;color:white;border:3px solid #ff9c37}
+.list{font-size:10px;line-height:2.3;color:#ffe1a2}
+footer{font-size:8px;color:#8e7189;margin:18px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="menu-deco">🍣 ✦ 🍙 ✦ 🍣</div>
+  <h1>shushi land</h1>
+  <p>PIXEL PLATFORM ADVENTURE</p>
+  <section id="menu" class="panel">
+    <div class="menu-deco">🍣　⭐　🍱　⭐　🍣</div>
+    <h2 id="welcome">Вітаємо у shushi land!</h2>
+    <p>Твоя пригода починається просто зараз.</p>
+    <div class="row">
+      <button onclick="startGame()">▶ PLAY</button>
+      <button onclick="showPage('worlds')">WORLDS</button>
+      <button onclick="showPage('collection')">COLLECTION</button>
+      <button onclick="showPage('shop')">SHOP</button>
+      <button onclick="showPage('leaderboard')">LEADERBOARD</button>
+      <button onclick="showPage('profile')">PROFILE</button>
+    </div>
+    <p id="stats">Score: 0 · Shushi Coins: 0</p>
+  </section>
+  <section id="subpage" class="panel hidden"></section>
+  <div id="gameWrap">
+    <div class="hud"><span id="worldLabel">WORLD</span><span id="scoreLabel">SCORE: 0</span><span id="coinLabel">COINS: 0</span><span id="timeLabel">TIME: 90</span></div>
+    <canvas id="game" width="800" height="420"></canvas>
+    <div id="touch">
+      <div><button id="left">◀</button><button id="right">▶</button></div>
+      <button id="jump">JUMP ⬆</button>
+    </div>
+    <div class="row"><button onclick="pauseGame()">PAUSE / MENU</button></div>
+    <p class="small">На комп'ютері: ← → або A/D — рух, Space — стрибок. На iPad — кнопки нижче.</p>
+  </div>
+  <footer>shushi land · pixel adventure · prototype 1.0</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const worlds=[
+ {name:'shushi planet',sky:'#4b9bc5',ground:'#327b53',platform:'#e9a45a',desc:'Легка планета суші — перші кроки.'},
+ {name:'shushi night city',sky:'#171a46',ground:'#3a2856',platform:'#f08a3d',desc:'Нічне місто, рухомі платформи та хитрі мушки.'},
+ {name:'shushi castle',sky:'#301a3d',ground:'#5b263d',platform:'#d77a43',desc:'Великий замок. Найскладніше випробування!'}
+];
+let save=JSON.parse(localStorage.getItem('shushiLandSave')||'{}');
+Object.assign(save,{name:save.name||'Player',coins:save.coins||0,score:save.score||0,unlocked:save.unlocked||1,completed:save.completed||[],collection:save.collection||[],items:save.items||[]});
+function persist(){localStorage.setItem('shushiLandSave',JSON.stringify(save));updateStats()}
+function updateStats(){$('stats').textContent=`Score: ${save.score} · Shushi Coins: ${save.coins}`;$('welcome').textContent=`Вітаємо, ${save.name}!`}
+function showPage(page){
+ $('menu').classList.add('hidden');$('gameWrap').style.display='none';$('subpage').classList.remove('hidden');
+ let s=$('subpage'), title='',body='';
+ if(page==='worlds'){title='CHOOSE YOUR WORLD';body=worlds.map((w,i)=>`<div class="panel"><h2>${w.name} ${save.unlocked<i+1?'🔒':''}</h2><p>${w.desc}</p><button ${save.unlocked<i+1?'disabled':''} onclick="showStages(${i})">${save.unlocked<i+1?'LOCKED':'OPEN WORLD '+(i+1)}</button></div>`).join('')}
+ if(page==='collection'){title='COLLECTION';body=`<p>Зібрані нагороди: ${save.collection.length}</p><div class="list">${save.collection.length?save.collection.join('　🍣<br>'):'Поки що порожньо — шукай суші у рівнях!'}</div>`}
+ if(page==='shop'){title='SHUSHI SHOP';let goods=[['Speed Boost',100,'Тимчасово швидший рух'],['Sushi Shield',150,'Захист від одного зіткнення'],['Coin Magnet',200,'Притягує монетки'],['Lucky Sushi',250,'Бонусна нагорода']];body=`<p>Твої монети: ${save.coins}</p>`+goods.map(([n,c,d])=>`<p>${n} — ${c} coins<br><span class="small">${d}</span><br><button onclick="buy('${n}',${c})">BUY</button></p>`).join('')+`<p>👑 Sushi King — 25 000 coins (секретний скін)<br>🏆 Ultimate Trophy — 100 000 coins · LEGEND</p>`}
+ if(page==='leaderboard'){let rows=JSON.parse(localStorage.getItem('shushiBoard')||'[]');rows.sort((a,b)=>b.score-a.score);body='<p>Локальний рейтинг на цьому пристрої</p>'+ (rows.length?rows.slice(0,10).map((r,i)=>`${i+1}. ${r.name} — ${r.score} pts`).join('<br>'):'Поки немає результатів. Пройди рівень!')+'<p class="small">Онлайн-лідерборд для всіх гравців потребує серверної бази даних.</p>'}
+ if(page==='profile'){title='PLAYER PROFILE';body=`<p>Nickname</p><input id="nick" maxlength="14" value="${save.name}"><br><button onclick="saveNick()">SAVE</button><p>Best score: ${save.score}<br>Shushi Coins: ${save.coins}<br>World unlocked: ${save.unlocked}/3</p>`}
+ s.innerHTML=`<h2>${title}</h2>${body}<p><button onclick="backMenu()">← BACK</button></p>`}
+function showStages(w){
+ if(w+1>save.unlocked){return}
+ $('menu').classList.add('hidden');$('gameWrap').style.display='none';$('subpage').classList.remove('hidden');
+ let done=save.completed||[];
+ let body=Array.from({length:7},(_,i)=>{
+   let key=`${w}-${i}`, unlocked=(i===0)||done.includes(`${w}-${i-1}`);
+   let passed=done.includes(key);
+   return `<button ${!unlocked?'disabled':''} onclick="beginLevel(${w},${i})">${passed?'✓ ':''}STAGE ${i+1} ${!unlocked?'🔒':''}</button>`;
+ }).join('');
+ $('subpage').innerHTML=`<h2>${worlds[w].name}</h2><p>ОБЕРИ ЕТАП · 7 STAGES</p><div class="row">${body}</div><p class="small">Наступний етап відкриється після проходження попереднього. Пройдені етапи можна перегравати.</p><button onclick="showPage('worlds')">← WORLDS</button>`;
+}
+function saveNick(){let v=$('nick').value.trim();if(v)save.name=v;persist();showPage('profile')}
+function buy(n,c){if(save.coins<c){alert('Не вистачає Shushi Coins!');return}save.coins-=c;save.items.push(n);persist();alert(`${n} придбано!`);showPage('shop')}
+function backMenu(){$('subpage').classList.add('hidden');$('menu').classList.remove('hidden');updateStats()}
+let canvas=$('game'),ctx=canvas.getContext('2d'),world=0,stage=0,score=0,runCoins=0,time=90,playing=false,paused=false,raf=0;
+let player={x:60,y:300,vx:0,vy:0,w:26,h:38,on:false,shield:false},keys={left:false,right:false,jump:false},platforms=[],sushis=[],flies=[],chests=[],finish=770,frame=0;
+function startGame(){showPage('worlds')}
+function beginLevel(w,st){world=w;stage=st;score=0;runCoins=0;time=90;frame=0;player={x:55,y:300,vx:0,vy:0,w:26,h:38,on:false,shield:save.items.includes('Sushi Shield')};makeLevel();$('menu').classList.add('hidden');$('subpage').classList.add('hidden');$('gameWrap').style.display='block';$('worldLabel').textContent=`${worlds[world].name} · ${stage+1}/7`;playing=true;paused=false;loop()}
+function makeLevel(){
+ platforms=[{x:0,y:380,w:800,h:40},{x:150,y:315,w:110,h:14},{x:315,y:270,w:110,h:14},{x:485,y:320,w:100,h:14},{x:635,y:260,w:105,h:14}];
+ if(world>0){platforms.push({x:260,y:350,w:65,h:12,move:true,base:260},{x:555,y:220,w:65,h:12,move:true,base:555})}
+ if(world===2){platforms.push({x:95,y:245,w:55,h:12},{x:410,y:205,w:55,h:12},{x:700,y:175,w:45,h:12})}
+ sushis=[];for(let i=0;i<13;i++)sushis.push({x:110+i*51,y: i%3===0?280:i%3===1?235:340,got:false});
+ flies=Array.from({length:world+1},(_,i)=>({x:280+i*180,y:180+i*25,dir:1,speed:1.1+world*.55}));
+ chests=[{x:560,y:285,open:false}];finish=770;
+}
+function draw(){
+ let w=worlds[world];ctx.fillStyle=w.sky;ctx.fillRect(0,0,800,420);
+ for(let i=0;i<30;i++){ctx.fillStyle=world===0?'#d9f4ff':'#ffd28b';ctx.fillRect((i*97)%800,(i*47)%190,3,3)}
+ if(world===1){for(let i=0;i<6;i++){ctx.fillStyle='#29264f';ctx.fillRect(i*145,220-(i%2)*30,90,160);ctx.fillStyle='#ff9e40';ctx.fillRect(i*145+20,250,12,18)}}
+ if(world===2){ctx.fillStyle='#49223f';ctx.fillRect(280,90,240,290);ctx.fillRect(330,40,55,60);ctx.fillRect(435,40,55,60)}
+ platforms.forEach(p=>{ctx.fillStyle=w.ground;ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=w.platform;ctx.fillRect(p.x,p.y,p.w,5);for(let x=p.x+8;x<p.x+p.w;x+=20){ctx.fillStyle='#fff0bd';ctx.fillRect(x,p.y+7,4,4)}});
+ sushis.forEach(s=>{if(!s.got){ctx.fillStyle='#fff';ctx.fillRect(s.x,s.y,18,12);ctx.fillStyle='#f35a42';ctx.fillRect(s.x+4,s.y-3,10,7);ctx.fillStyle='#20202b';ctx.fillRect(s.x+6,s.y+3,3,3)}});
+ chests.forEach(c=>{ctx.fillStyle=c.open?'#754b35':'#a75a22';ctx.fillRect(c.x,c.y,28,23);ctx.fillStyle='#ffd34e';ctx.fillRect(c.x+10,c.y+7,7,8);ctx.fillRect(c.x,c.y,28,4)});
+ flies.forEach(f=>{ctx.fillStyle='#30202a';ctx.fillRect(f.x,f.y,17,10);ctx.fillStyle='#fff';ctx.fillRect(f.x+3,f.y-4,6,5);ctx.fillRect(f.x+12,f.y-4,6,5);ctx.fillStyle='#ff5d79';ctx.fillRect(f.x+7,f.y+3,5,4)});
+ // player pixel character: jacket, ginger hair/beard
+ ctx.fillStyle='#e7a27c';ctx.fillRect(player.x+7,player.y+2,15,13);ctx.fillStyle='#d46c36';ctx.fillRect(player.x+5,player.y,17,6);ctx.fillRect(player.x+8,player.y+13,12,5);
+ ctx.fillStyle='#17131c';ctx.fillRect(player.x+5,player.y+18,19,14);ctx.fillRect(player.x+2,player.y+20,6,12);ctx.fillStyle='#e2a23d';ctx.fillRect(player.x+12,player.y+20,3,9);
+ ctx.fillStyle='#22202a';ctx.fillRect(player.x+6,player.y+31,7,7);ctx.fillRect(player.x+17,player.y+31,7,7);
+ ctx.fillStyle='#fff';ctx.fillRect(player.x+17,player.y+6,3,3);
+ ctx.fillStyle='#ffe36a';ctx.fillRect(finish,340,8,40);ctx.fillRect(finish-8,340,24,7);
+}
+function physics(){
+ frame++;if(frame%60===0){time--;if(time<=0){finishRun(false);return}}
+ player.vx=(keys.right?3.2:0)-(keys.left?3.2:0);player.x+=player.vx;player.vy+=.48;player.y+=player.vy;player.on=false;
+ platforms.forEach(p=>{if(p.move)p.x=p.base+Math.sin(frame*.035+p.base)*35;if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+15&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true}});
+ if(keys.jump&&player.on){player.vy=-10;player.on=false}
+ if(player.x<0)player.x=0;if(player.x>790)player.x=790;
+ if(player.y>430){player.x=55;player.y=300;player.vy=0;time=Math.max(0,time-8)}
+ sushis.forEach(s=>{if(!s.got&&Math.abs(player.x-s.x)<22&&Math.abs(player.y-s.y)<25){s.got=true;score+=10;runCoins++;}});
+ chests.forEach(c=>{if(!c.open&&Math.abs(player.x-c.x)<30&&Math.abs(player.y-c.y)<38){c.open=true;score+=100;runCoins+=5;save.collection.push(`Treasure chest · World ${world+1}, stage ${stage+1}`)}});
+ flies.forEach(f=>{f.x+=f.dir*f.speed;if(f.x<120||f.x>700)f.dir*=-1;if(Math.abs(player.x-f.x)<22&&Math.abs(player.y-f.y)<28){if(player.shield){player.shield=false;f.x=700}else{time=Math.max(0,time-5);player.x=55;player.y=300;player.vy=0}}});
+ if(player.x>finish-10&&player.y>300)finishRun(true);
+ $('scoreLabel').textContent='SCORE: '+score;$('coinLabel').textContent='COINS: '+runCoins;$('timeLabel').textContent='TIME: '+time;
+}
+function loop(){if(!playing||paused)return;physics();draw();raf=requestAnimationFrame(loop)}
+function finishRun(win){if(!playing)return;playing=false;cancelAnimationFrame(raf);if(win){score+=Math.max(0,time)*2;if(!save.completed.includes(`${world}-${stage}`))save.completed.push(`${world}-${stage}`);save.coins+=runCoins+20;save.score=Math.max(save.score,score);if(stage===6&&world+1<3)save.unlocked=Math.max(save.unlocked,world+2);if(world===2&&stage===6)save.endless=true;let board=JSON.parse(localStorage.getItem('shushiBoard')||'[]');board.push({name:save.name,score});localStorage.setItem('shushiBoard',JSON.stringify(board));persist();alert(`РІВЕНЬ ПРОЙДЕНО! +${runCoins+20} Shushi Coins`);showPage('worlds')}else{alert('Час вийшов! Спробуй ще раз.');showPage('worlds')}}
+function pauseGame(){playing=false;cancelAnimationFrame(raf);$('gameWrap').style.display='none';$('menu').classList.remove('hidden');}
+['left','right','jump'].forEach(k=>{let b=$(k);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,e=>{keys[k]=false}))});
+document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(e.code==='Space'||e.key==='ArrowUp')keys.jump=true});
+document.addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if(e.code==='Space'||e.key==='ArrowUp')keys.jump=false});
+updateStats();
+</script>
+</body></html>
