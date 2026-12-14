@@ -10,14 +10,14 @@
 @media(max-width:600px){#app{padding:7px}.panel{padding:12px}button{font-size:8px;padding:11px 9px;margin:4px}.hud{font-size:7px}.touch-controls button{min-width:67px;min-height:55px}.touch-controls .jump{min-width:96px}}
 </style></head>
 <body><div id="app"><div class="brand">✦ 🍣 ✦ 🍙 ✦ 🍣 ✦</div><h1>SHUSHI LAND</h1><p>PIXEL PLATFORM ADVENTURE</p>
-<section id="menu" class="panel"><div class="hero">🍣 👑 🍣</div><h2 id="welcome">Вітаємо у Shushi Land!</h2><p>Три світи. 21 етап. Одна велика пригода.</p><p class="small">Перший світ: космічні роли, астероїди та сяюча планета SHUSHI.</p><div class="row"><button onclick="startGame()">▶ PLAY</button><button class="secondary" onclick="showPage('collection')">COLLECTION</button><button class="secondary" onclick="showPage('shop')">SHOP</button><button class="secondary" onclick="showPage('leaderboard')">LEADERBOARD</button><button class="secondary" onclick="showPage('profile')">PROFILE</button></div><div class="stats" id="stats">SCORE: 0 · COINS: 0</div></section>
+<section id="menu" class="panel"><div class="hero">🍣 👑 🍣</div><h2 id="welcome">Вітаємо у Shushi Land!</h2><p>Три світи. 21 етап. Одна велика пригода.</p><p class="small">Перший світ: ціла суші-галактика, рисові острови, макі-астероїди та планета SHUSHI.</p><div class="row"><button onclick="startGame()">▶ PLAY</button><button class="secondary" onclick="showPage('collection')">COLLECTION</button><button class="secondary" onclick="showPage('shop')">SHOP</button><button class="secondary" onclick="showPage('leaderboard')">LEADERBOARD</button><button class="secondary" onclick="showPage('profile')">PROFILE</button></div><div class="stats" id="stats">SCORE: 0 · COINS: 0</div></section>
 <section id="subpage" class="panel hidden"></section>
 <div id="gameWrap"><div class="hud"><span id="worldLabel">WORLD</span><span id="scoreLabel">SCORE: 0</span><span id="coinLabel">COINS: 0</span><span id="timeLabel">TIME: 90</span></div><canvas id="game" width="960" height="540"></canvas><div class="touch-controls"><div><button id="left">◀</button><button id="right">▶</button></div><button class="jump" id="jump">JUMP ⬆</button></div><div class="game-actions"><span class="help">iPad: кнопки · Комп'ютер: ← → / A D · Space</span><button class="secondary" onclick="pauseGame()">Ⅱ MENU</button></div></div>
-<div class="footer">SHUSHI LAND · PIXEL ADVENTURE · v2.1</div></div>
+<div class="footer">SHUSHI LAND · PIXEL ADVENTURE · v3.0</div></div>
 <script>
 const $=id=>document.getElementById(id);
 const worlds=[
-{name:'SHUSHI PLANET',desc:'Космічна суші-галактика: астероїди-роли, рисові острови та сяюча планета SHUSHI.',sky:'#090d2b',far:'#25265a',ground:'#29375b',top:'#f1a45c',accent:'#ffe08a',decor:'planet'},
+{name:'SHUSHI PLANET',desc:'Суші-галактика: планета з норі-кільцями, макі-астероїди та рисові острови.',sky:'#080b25',far:'#25265a',ground:'#f4e5c5',top:'#fff3d8',accent:'#ffe08a',decor:'planet'},
 {name:'SHUSHI NIGHT CITY',desc:'Неонові дахи, ліхтарі та нічні небезпеки.',sky:'#171b45',far:'#292858',ground:'#39264f',top:'#ff803e',accent:'#ffb34d',decor:'city'},
 {name:'SHUSHI CASTLE',desc:'Темний замок, лавові тріщини та королівські скарби.',sky:'#321b3d',far:'#54263e',ground:'#55263c',top:'#e77b43',accent:'#ffd05a',decor:'castle'}];
 let save=JSON.parse(localStorage.getItem('shushiLandSave')||'{}');Object.assign(save,{name:save.name||'Player',coins:save.coins||0,score:save.score||0,unlocked:save.unlocked||1,completed:save.completed||[],collection:save.collection||[],items:save.items||[]});
@@ -39,27 +39,53 @@ let player={},keys={left:false,right:false,jump:false},platforms=[],sushis=[],fl
 function beginLevel(w,st){world=w;stage=st;score=0;runCoins=0;time=90;frame=0;player={x:55,y:390,vx:0,vy:0,w:34,h:54,on:false,shield:save.items.includes('Sushi Shield'),facing:1,invuln:0};makeLevel();$('menu').classList.add('hidden');$('subpage').classList.add('hidden');$('gameWrap').style.display='block';$('worldLabel').textContent=`${worlds[world].name} · ${stage+1}/7`;$('scoreLabel').textContent='SCORE: 0';playing=true;paused=false;cancelAnimationFrame(raf);loop()}
 function makeLevel(){let offset=(stage%3)*12;platforms=[{x:0,y:478,w:960,h:62},{x:140,y:390-offset,w:125,h:18},{x:330,y:325+offset/2,w:130,h:18},{x:535,y:385-offset/2,w:120,h:18},{x:735,y:300+offset/3,w:135,h:18}];if(world>0)platforms.push({x:260,y:440,w:82,h:16,move:true,base:260,phase:0},{x:630,y:245,w:78,h:16,move:true,base:630,phase:2});if(world===2)platforms.push({x:85,y:280,w:70,h:16},{x:445,y:235,w:75,h:16},{x:875,y:205,w:55,h:16});sushis=Array.from({length:13},(_,i)=>({x:105+i*61,y:[350,275,420,300][i%4],got:false,phase:i*.8}));flies=Array.from({length:world+1+Math.floor(stage/3)},(_,i)=>({x:270+i*170,y:190+i*35,baseY:190+i*35,dir:1,speed:1.1+world*.45+stage*.06,phase:i}));chests=[{x:570,y:340,open:false,anim:0}];traps=world===0?[]:Array.from({length:world===1?2:4},(_,i)=>({x:390+i*155,y:462,w:30,h:16}));fizzies=world===0?Array.from({length:3},(_,i)=>({x:285+i*245,y:245+(i%2)*35,got:false,phase:i})):[];finish=900;particles=[]}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function star(x,y,r,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),r,r);if(r>2){ctx.fillRect(Math.round(x-r),Math.round(y+1),r*3,1);ctx.fillRect(Math.round(x+1),Math.round(y-r),1,r*3)}}
+function drawMaki(x,y,scale=1,angle=0){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
+ // little floating maki asteroid, outlined in deep nori
+ ctx.fillStyle='#071c28';ctx.beginPath();ctx.ellipse(0,0,34,20,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#173f3c';ctx.beginPath();ctx.ellipse(0,-2,31,17,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#fff0cf';ctx.beginPath();ctx.ellipse(0,-3,25,13,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f28a56';ctx.beginPath();ctx.ellipse(-4,-4,10,8,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#8ed5a5';ctx.fillRect(7,-9,7,12);ctx.fillStyle='#f6cf68';ctx.fillRect(-17,-5,5,5);
+ ctx.fillStyle='#fff9e9';ctx.fillRect(-23,-1,3,3);ctx.fillRect(18,-4,4,3);
+ ctx.fillStyle='#0c242d';ctx.fillRect(-27,11,8,3);ctx.fillRect(15,10,9,3);ctx.restore()}
 function drawBackground(){let w=worlds[world];rect(0,0,960,540,w.sky);
 if(world===0){
- // Deep-space nebulae and distant sushi planet
- for(let i=0;i<7;i++){let x=(i*173-frame*(.08+i%2*.025)+1200)%1100;rect(x,45+(i%3)*55,90,18,'#24265a');rect(x+18,34+(i%3)*55,58,12,'#39336e');rect(x+32,27+(i%3)*55,28,8,'#51417e')}
- // distant planet with nori rings
- ctx.fillStyle='#df7954';ctx.beginPath();ctx.arc(760,170,92,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#f5c17b';ctx.beginPath();ctx.arc(760,170,72,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#ef8e69';ctx.beginPath();ctx.arc(760,170,54,0,Math.PI*2);ctx.fill();
- rect(708,144,104,18,'#273c4c');rect(720,178,83,12,'#273c4c');rect(739,105,35,8,'#fff0c2');
- ctx.strokeStyle='#5bdbcf';ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(760,170,142,34,-.18,0,Math.PI*2);ctx.stroke();
- // sushi-shaped asteroids
- for(let i=0;i<8;i++){let x=(i*151-frame*(.22+i%3*.04)+1200)%1040,y=265+(i%4)*48;rect(x,y,44,20,'#f6e4c1');rect(x+5,y-7,34,11,'#f47e54');rect(x+14,y-10,15,5,'#ffb37c');rect(x+9,y+15,27,5,'#243b4c')}
- for(let i=0;i<38;i++){let x=(i*137-frame*(.15+i%3*.03)+3000)%960,y=(i*71)%490;rect(x,y,2+(i%3),2+(i%3),i%3?'#fff0c2':'#8ce9e4')}
+ // Deep indigo space with layered nebula clouds
+ let neb=ctx.createRadialGradient(260,160,20,260,160,330);neb.addColorStop(0,'#533d86');neb.addColorStop(.48,'#292c68');neb.addColorStop(1,'#080b25');ctx.fillStyle=neb;ctx.fillRect(0,0,600,430);
+ let neb2=ctx.createRadialGradient(820,360,10,820,360,260);neb2.addColorStop(0,'#5b285e');neb2.addColorStop(1,'#080b25');ctx.fillStyle=neb2;ctx.fillRect(520,120,440,420);
+ // distant ringed sushi planet
+ ctx.save();ctx.translate(760,160);ctx.rotate(-.18);ctx.strokeStyle='#4ed4c7';ctx.lineWidth=13;ctx.beginPath();ctx.ellipse(0,0,166,43,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#b1fff0';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,166,43,0,0,Math.PI*2);ctx.stroke();
+ let pg=ctx.createRadialGradient(-32,-42,8,0,0,105);pg.addColorStop(0,'#fff1c9');pg.addColorStop(.42,'#ffb66e');pg.addColorStop(.78,'#ef765e');pg.addColorStop(1,'#9b3e62');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(0,0,94,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#fff0ce';ctx.beginPath();ctx.ellipse(-24,-25,37,13,-.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#2a4a50';ctx.fillRect(-75,-5,150,13);ctx.fillRect(-48,28,96,9);ctx.fillStyle='#f4d58d';ctx.fillRect(-10,-76,25,8);ctx.restore();
+ // distant rice-moon and tiny planets
+ ctx.fillStyle='#c8d9ff';ctx.beginPath();ctx.arc(145,120,34,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8a9dcc';ctx.fillRect(125,105,10,7);ctx.fillRect(151,127,13,8);ctx.fillStyle='#f58b66';ctx.beginPath();ctx.arc(490,95,19,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff0cf';ctx.beginPath();ctx.arc(490,95,12,0,Math.PI*2);ctx.fill();
+ // drifting sushi asteroids in several parallax layers
+ for(let i=0;i<10;i++){let x=(i*137-frame*(.18+i%3*.045)+1300)%1080,y=245+(i%4)*57;drawMaki(x,y,.55+(i%3)*.13,Math.sin(i)*.18)}
+ for(let i=0;i<70;i++){let x=(i*137-frame*(.10+i%4*.025)+4000)%960,y=(i*83+Math.sin(frame*.012+i)*9)%500;star(x,y,1+(i%3===0?2:0),i%5===0?'#8df4e8':i%3===0?'#ffd98b':'#fff3d5')}
+ // constellation trails and tiny sparkling rice grains
+ ctx.strokeStyle='#6d83bd';ctx.globalAlpha=.35;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(70,260);ctx.lineTo(115,225);ctx.lineTo(162,246);ctx.lineTo(204,205);ctx.stroke();ctx.globalAlpha=1;
 }else{
  for(let i=0;i<8;i++){let x=i*145-(frame*.12%145);rect(x,160+(i%3)*24,100,300,w.far);rect(x+20,190+(i%3)*24,12,15,w.accent);rect(x+60,230+(i%3)*24,12,15,w.accent)}
  if(world===1){for(let i=0;i<12;i++){let x=i*85;rect(x,190-(i%4)*25,60,300,'#242044');for(let j=0;j<4;j++)rect(x+12+j%2*25,215+j*32,9,13,'#ff9c42')}}
  else{rect(260,85,440,395,'#49233e');rect(330,40,90,80,'#49233e');rect(540,40,90,80,'#49233e');for(let i=0;i<6;i++)rect(300+i*65,145,20,55,'#ff9b42')}
  for(let i=0;i<32;i++){let x=(i*137-frame*(.15+i%3*.03)+3000)%960,y=(i*71)%250;rect(x,y,3,3,i%2?'#ffd78a':'#fff0d0')}
 }}
-function drawPlatform(p){let w=worlds[world];rect(p.x,p.y,p.w,p.h,w.ground);rect(p.x,p.y,p.w,7,w.top);for(let x=p.x+8;x<p.x+p.w-4;x+=22){rect(x,p.y+10,5,4,'#f6c27a');rect(x+7,p.y+15,4,3,'#251b2b')}if(world===0){rect(p.x+12,p.y-8,8,8,'#243b4c');rect(p.x+20,p.y-13,12,8,'#f47e54');rect(p.x+34,p.y-7,6,6,'#fff0d0');rect(p.x+p.w-28,p.y+10,13,4,'#243b4c')}if(world===1){rect(p.x+10,p.y-10,5,10,'#ff9e4a')}if(world===2){rect(p.x+5,p.y+8,8,3,'#ff552b')}}
-function drawSushi(s){if(s.got)return;let bob=Math.sin(frame*.09+s.phase)*5,x=s.x,y=s.y+bob;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(frame*.045+s.phase)*.08);rect(-12,-7,24,17,'#fff0d0');rect(-9,-11,18,9,'#f47b43');rect(-5,-13,11,5,'#ffb35b');rect(-4,0,8,5,'#20202a');rect(-1,1,3,3,'#fff');ctx.restore()}
+function drawPlatform(p){let x=p.x,y=p.y,w=p.w,h=p.h;
+ if(world===0){
+  // Rice island with a dark nori underside, salmon topping and sesame pixels
+  rect(x+3,y+5,w-6,h,'#15383b');rect(x,y+2,w,Math.max(8,h-3),'#fff0cf');rect(x+4,y,w-8,7,'#fff9e8');
+  rect(x+8,y+7,w-16,4,'#e9d6b2');rect(x+12,y+12,5,3,'#d2b98f');rect(x+w-25,y+10,6,3,'#d2b98f');
+  for(let sx=x+15;sx<x+w-12;sx+=29){rect(sx,y+3,3,2,'#d4b98d');rect(sx+8,y+10,2,2,'#d4b98d')}
+  // salmon stripe on top edge
+  rect(x+Math.min(18,w*.12),y-4,Math.max(25,w*.42),5,'#f28b61');rect(x+Math.min(23,w*.12),y-2,Math.max(17,w*.30),2,'#ffc18b');
+  rect(x+4,y+h-3,w-8,4,'#0b252e');
+  if(w>90){rect(x+w-27,y-9,12,7,'#f18a62');rect(x+w-23,y-12,7,5,'#fff0cf');rect(x+w-19,y-8,4,4,'#193c3a')}
+ }else{rect(x,y,w,h,w===0?'#fff':worlds[world].ground);rect(x,y,w,7,worlds[world].top);for(let sx=x+8;sx<x+w-4;sx+=22){rect(sx,y+10,5,4,'#f6c27a');rect(sx+7,y+15,4,3,'#251b2b')}if(world===1)rect(x+10,y-10,5,10,'#ff9e4a');if(world===2)rect(x+5,y+8,8,3,'#ff552b')}
+}
+function drawSushi(s){if(s.got)return;let bob=Math.sin(frame*.09+s.phase)*5,x=s.x,y=s.y+bob;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(frame*.045+s.phase)*.08);
+ if(world===0){ctx.fillStyle='#0b252e';ctx.beginPath();ctx.ellipse(0,1,15,11,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff0cf';ctx.beginPath();ctx.ellipse(0,-1,13,9,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f1845c';ctx.beginPath();ctx.ellipse(-1,-6,10,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffd08b';ctx.fillRect(-5,-8,7,3);ctx.fillStyle='#8bcf9f';ctx.fillRect(6,-5,4,5);ctx.fillStyle='#fff';ctx.fillRect(-7,1,3,2)}else{rect(-12,-7,24,17,'#fff0d0');rect(-9,-11,18,9,'#f47b43');rect(-5,-13,11,5,'#ffb35b');rect(-4,0,8,5,'#20202a');rect(-1,1,3,3,'#fff')}
+ ctx.restore()}
 function drawChest(c){let lift=c.open?Math.max(0,1-c.anim/18)*-12:0;rect(c.x,c.y+10,38,26,'#71351f');rect(c.x+2,c.y+12,34,20,c.open?'#9a542b':'#a94c20');rect(c.x,c.y+8+lift,38,9,c.open?'#c67b32':'#e28a35');rect(c.x+15,c.y+15,8,12,'#ffd44d');rect(c.x+17,c.y+17,4,7,'#fff0a0');if(c.open){for(let i=0;i<3;i++){let a=frame*.1+i*2;rect(c.x+18+Math.cos(a)*24,c.y-12+Math.sin(a)*10,4,4,'#ffdf61')}}}
 function drawFizzy(f){if(f.got)return;let bob=Math.sin(frame*.08+f.phase)*4,x=f.x,y=f.y+bob;
  // playful golden sparkling malt-soda mug (non-alcoholic power-up)
